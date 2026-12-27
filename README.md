@@ -1,6 +1,6 @@
 # Cudy WR300 v1 — U-Boot 2026.01 + mainline Linux 7.3.10 + OpenWrt 25.12.7 + AmneziaWG
 
-Прошивка для роутера **Cudy WR300 v1.0** (MediaTek MT7628NN / MT7628A, 64 МБ DDR2, 8 МБ SPI NOR `XM25QH64C`, 2.4 ГГц 802.11n, 4×LAN + 1×WAN, UART, кнопки Reset/WPS, два LED).
+Прошивка для роутера **Cudy WR300 v1.0** (MediaTek MT7628NN / MT7628A, 64 МБ DDR2, 8 МБ SPI NOR `XM25QH64C`, 2.4 ГГц 802.11n, 3×LAN + 1×WAN, UART, кнопки Reset/WPS, два LED).
 
 Проект заменяет вендорскую прошивку на:
 - **U-Boot 2026.01** (mainline + минимальный DTS для WR300);
@@ -15,7 +15,7 @@
 ## Возможности
 
 - Загрузка: U-Boot 2026.01 (SPL + LZMA U-Boot) → наше ядро 7.3.10 → OpenWrt rootfs.
-- Сеть: DSA-мост `br-lan` (`lan0..lan3`), `192.168.1.1/24`, WAN DHCP/DHCPv6, NAT/masquerade, flow offload.
+- Сеть: DSA-мост `br-lan` (`lan1..lan3`), `192.168.1.1/24`, WAN (`wan`) DHCP/DHCPv6, NAT/masquerade, flow offload. Физический WAN — порт коммутатора 0, LAN1–LAN3 — порты 1–3; порт 4 на WR300 не распаян.
 - Wi‑Fi AP: 2.4 ГГц, канал 1, HT20, WPA2‑PSK; EEPROM/калибровка из `factory`, MAC из `factory`.
 - MAC Ethernet из `bdinfo` (nvmem `bdinfo@0xde00`), MAC Wi‑Fi из `factory`.
 - LuCI по HTTP/HTTPS, SSH (dropbear), DHCP/DNS (dnsmasq), IPv6 (odhcpd).
@@ -129,7 +129,7 @@ mkimage -A mips -O linux -T kernel -C gzip -a 0x80000000 -e 0x80000000 \
 ```
 
 Ключевые патчи:
-1. `0001-mips-ralink-add-wr300-dtb.patch` — поддержка WR300 в DTS (разметка флеша, nvmem MAC, Wi‑Fi EEPROM, LED, кнопки).
+1. `0001-mips-ralink-add-wr300-dtb.patch` — поддержка WR300 в DTS (разметка флеша, nvmem MAC, Wi‑Fi EEPROM, LED, кнопки, корректное соответствие портов: `wan` = port 0, `lan1..lan3` = ports 1–3).
 2. `0002-net-mediatek-reset-tx-ring-cpu_idx.patch` — исправление `mtk_eth_soc.c`: сброс `tx_ring.cpu_idx = 0` в `mtk_tx_alloc()`. Без этого после stop/open (DSA setup) TX completions зависали → NETDEV WATCHDOG timeout.
 3. `0003-net-add-AMNEZIAWG_DEPS.patch` — `CONFIG_AMNEZIAWG_DEPS` (UDP tunnel + crypto libs для внешнего модуля AWG).
 

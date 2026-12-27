@@ -94,7 +94,7 @@
 
 			ethernet-port@0 {
 				reg = <0>;
-				label = "lan0";
+				label = "wan";
 				phy-mode = "internal";
 			};
 
@@ -113,12 +113,6 @@
 			ethernet-port@3 {
 				reg = <3>;
 				label = "lan3";
-				phy-mode = "internal";
-			};
-
-			ethernet-port@4 {
-				reg = <4>;
-				label = "wan";
 				phy-mode = "internal";
 			};
 

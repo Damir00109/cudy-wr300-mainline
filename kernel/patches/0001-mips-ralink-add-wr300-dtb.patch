@@ -4,6 +4,10 @@ Add built-in DTB selection for Cudy WR300 v1 (MT7628A): flash layout,
 Ethernet MAC from bdinfo nvmem, Wi-Fi EEPROM from factory partition,
 GPIO LEDs and gpio-keys-polled reset/WPS buttons.
 
+Ethernet switch ports: port 0 is the physical WAN jack, ports 1-3 are
+LAN1-LAN3; port 4 is not populated on WR300. Port 0 carries the WAN
+label and ports 1-3 carry lan1-lan3.
+
 ---
 --- a/arch/mips/ralink/Kconfig
 +++ b/arch/mips/ralink/Kconfig
@@ -31,7 +35,7 @@ GPIO LEDs and gpio-keys-polled reset/WPS buttons.
  	mt7621-gnubee-gb-pc1.dtb \
 --- /dev/null
 +++ b/arch/mips/boot/dts/ralink/wr300.dts
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,209 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/dts-v1/;
 +
@@ -128,7 +132,7 @@ GPIO LEDs and gpio-keys-polled reset/WPS buttons.
 +
 +			ethernet-port@0 {
 +				reg = <0>;
-+				label = "lan0";
++				label = "wan";
 +				phy-mode = "internal";
 +			};
 +
@@ -147,12 +151,6 @@ GPIO LEDs and gpio-keys-polled reset/WPS buttons.
 +			ethernet-port@3 {
 +				reg = <3>;
 +				label = "lan3";
-+				phy-mode = "internal";
-+			};
-+
-+			ethernet-port@4 {
-+				reg = <4>;
-+				label = "wan";
 +				phy-mode = "internal";
 +			};
 +

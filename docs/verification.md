@@ -17,8 +17,9 @@
 
 | Проверка | Результат |
 |---|---|
-| LAN | `br-lan` = `lan0..lan3`, `192.168.1.1/24` (DSA) |
-| WAN | DHCP/DHCPv6, NAT masquerade (firewall4/nftables) |
+| LAN | `br-lan` = `lan1..lan3`, `192.168.1.1/24` (DSA) |
+| WAN | `wan` = физический WAN-порт (switch port 0), DHCP/DHCPv6, NAT masquerade (firewall4/nftables) |
+| Порты | switch port 0 = WAN, ports 1–3 = LAN1–LAN3, port 4 не распаян |
 | Wi‑Fi AP | `phy0-ap0`, ESSID `Cudy-31E0`, WPA2‑PSK (CCMP), ch1 2.412 GHz, HT20 |
 | Wi‑Fi данные | EEPROM/MAC из `factory`, MAC Ethernet из `bdinfo@0xde00` |
 | SSH/LuCI | root SSH по LAN и Wi‑Fi, LuCI HTTP/HTTPS |
@@ -58,6 +59,14 @@ kernel_wr300_final.uImage   3796698 B  0x39eeda  md5 f90ed129a5cce3f5c17b44d48d5
 
 Готовый rootfs-образ в публичный репозиторий не входит (содержит учётные данные устройства). На роутере проверялось совпадение md5 раздела `mtd4` с локально собранным образом.
 После factory reset overlay чистый, `/etc/uci-defaults` пуст (скрипт `99-wr300-dsa` выполнен и удалён).
+
+## Порты Ethernet
+
+| Проверка | Результат |
+|---|---|
+| Физический WAN | определяется как `wan` (switch port 0), получает DHCP от верхнего роутера |
+| LAN1–LAN3 | `lan1..lan3` в составе `br-lan`, статический `192.168.1.1/24` |
+| Порт 4 | на WR300 не распаян, в DTS не описан |
 
 ## Известные ограничения
 
