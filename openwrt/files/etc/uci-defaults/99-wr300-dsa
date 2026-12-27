@@ -1,0 +1,49 @@
+#!/bin/sh
+# ШАБЛОН. Перед сборкой rootfs замените заглушки:
+#   CHANGE_ME_ROOT_HASH — хеш пароля root (например: openssl passwd -1 -salt <salt> <password>)
+#   CHANGE_ME_WIFI_PSK  — WPA2-PSK, 8..63 символа
+# Не используйте этот файл с заглушками в реальной прошивке!
+cat > /etc/config/network <<'NETEOF'
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config globals 'globals'
+	option ula_prefix 'fd00:1::/48'
+
+config device 'brlan'
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'lan0'
+	list ports 'lan1'
+	list ports 'lan2'
+	list ports 'lan3'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '192.168.1.1'
+	option netmask '255.255.255.0'
+	option ip6assign '60'
+
+config interface 'wan'
+	option device 'wan'
+	option proto 'dhcp'
+
+config interface 'wan6'
+	option device 'wan'
+	option proto 'dhcpv6'
+NETEOF
+sed -i 's|^root:[^:]*|root:CHANGE_ME_ROOT_HASH|' /etc/shadow
+if [ -f /etc/config/wireless ]; then
+	uci set wireless.radio0.disabled='0'
+	uci set wireless.default_radio0.disabled='0'
+	uci set wireless.default_radio0.ssid='Cudy-31E0'
+	uci set wireless.default_radio0.encryption='psk2'
+	uci set wireless.default_radio0.key='CHANGE_ME_WIFI_PSK'
+	uci set wireless.default_radio0.wps_pushbutton='1'
+	uci commit wireless
+fi
+exit 0

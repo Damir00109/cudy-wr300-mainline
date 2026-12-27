@@ -1,0 +1,87 @@
+#!/bin/sh
+
+EVENT="${WR300_INPUT_EVENT:-/dev/input/event0}"
+
+log() {
+	logger -t wr300-buttons "$@"
+}
+
+while [ ! -c "$EVENT" ] && [ ! -f "$EVENT" ]; do
+	sleep 1
+done
+
+exec 3<"$EVENT"
+
+reset_armed=0
+reset_start=0
+wps_armed=0
+wps_start=0
+
+while :; do
+	line="$(dd bs=16 count=1 <&3 2>/dev/null | hexdump -v -e '4/4 "%u " "\n"')"
+	case "$line" in
+		????*) ;;
+		*) sleep 1; continue ;;
+	esac
+	set -- $line
+	[ "$#" -eq 4 ] || continue
+	type=$(( $3 & 65535 ))
+	code=$(( $3 >> 16 ))
+	value=$4
+
+	[ "$type" -eq 1 ] || continue
+
+	case "$code:$value" in
+		408:1)
+			reset_start=$(date +%s)
+			reset_armed=1
+			;;
+		408:0)
+			if [ "$reset_armed" = 1 ]; then
+				now=$(date +%s)
+				held=$(( now - reset_start ))
+				reset_armed=0
+				if [ "${WR300_DRY_RUN:-0}" = 1 ]; then
+					log "reset released after ${held}s (dry-run)"
+				elif [ "$held" -ge 5 ]; then
+					log "reset held ${held}s: factory reset"
+					sync
+					if /sbin/factoryreset -y >/dev/null 2>&1; then
+						reboot
+					else
+						log "factoryreset failed"
+					fi
+				elif [ "$held" -lt 1 ]; then
+					log "reset short press: reboot"
+					sync
+					reboot
+				else
+					log "reset held ${held}s: ignored"
+				fi
+			fi
+			;;
+		529:1)
+			wps_start=$(date +%s)
+			wps_armed=1
+			;;
+		529:0)
+			if [ "$wps_armed" = 1 ]; then
+				now=$(date +%s)
+				held=$(( now - wps_start ))
+				wps_armed=0
+				if [ "${WR300_DRY_RUN:-0}" = 1 ]; then
+					log "wps released after ${held}s (dry-run)"
+				elif [ "$held" -lt 3 ]; then
+					log "wps button press: starting WPS PBC"
+					if ACTION=released BUTTON=wps SEEN="$held" /etc/rc.button/wps; then
+						log "wps start requested"
+					else
+						log "wps start failed"
+					fi
+				else
+					log "wps held ${held}s: ignored"
+				fi
+			fi
+			;;
+	esac
+done

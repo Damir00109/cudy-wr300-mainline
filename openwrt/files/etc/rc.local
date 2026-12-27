@@ -1,0 +1,5 @@
+# Boot status LEDs: red during boot, blue when system is up.
+[ -w /sys/class/leds/oem:green:red/brightness ] && echo 0 > /sys/class/leds/oem:green:red/brightness
+[ -w /sys/class/leds/oem:green:blue/brightness ] && echo 1 > /sys/class/leds/oem:green:blue/brightness
+
+exit 0

@@ -1,0 +1,27 @@
+net: add AMNEZIAWG_DEPS kconfig option
+
+Select UDP tunnel and crypto libraries needed by the out-of-tree
+AmneziaWG module so it can be built against this kernel.
+
+---
+--- a/drivers/net/Kconfig
++++ b/drivers/net/Kconfig
+@@ -71,6 +71,18 @@
+ 	  To compile this driver as a module, choose M here: the module
+ 	  will be called dummy.
+ 
++config AMNEZIAWG_DEPS
++	bool "AmneziaWG crypto/UDP tunnel dependencies"
++	select NET_UDP_TUNNEL
++	select CRYPTO_LIB_CHACHA20POLY1305
++	select CRYPTO_LIB_CURVE25519
++	select CRYPTO_LIB_CURVE25519_GENERIC
++	select CRYPTO_LIB_CHACHA
++	select CRYPTO_LIB_POLY1305
++	select CRYPTO_LIB_UTILS
++	help
++	  Selects kernel libraries needed by the out-of-tree AmneziaWG module.
++
+ config WIREGUARD
+ 	tristate "WireGuard secure network tunnel"
+ 	depends on NET && INET

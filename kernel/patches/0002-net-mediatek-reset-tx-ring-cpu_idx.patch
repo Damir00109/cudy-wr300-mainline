@@ -1,0 +1,17 @@
+net: ethernet: mediatek: reset tx ring cpu_idx on allocation
+
+mtk_tx_alloc() did not reset tx_ring.cpu_idx. After stop/open (DSA setup)
+following IPv6 DAD traffic, cpu_idx was stale and TX completions stalled,
+causing NETDEV WATCHDOG tx queue timeout. Reset it alongside next_free.
+
+---
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -2719,6 +2719,7 @@
+ 	ring->dma_size = ring_size;
+ 	atomic_set(&ring->free_count, ring_size - 2);
+ 	ring->next_free = ring->dma;
++	ring->cpu_idx = 0;
+ 	ring->last_free = (void *)txd;
+ 	ring->last_free_ptr = (u32)(ring->phys + ((ring_size - 1) * sz));
+ 	ring->thresh = MAX_SKB_FRAGS;

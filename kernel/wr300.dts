@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: GPL-2.0
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include "mt7628a.dtsi"
+
+/ {
+	compatible = "cudy,wr300-v1", "ralink,mt7628a-soc";
+	model = "Cudy WR300 v1";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x0 0x4000000>; /* 64 MiB DDR2 */
+	};
+
+	chosen {
+		bootargs = "console=ttyS0,115200 root=/dev/mtdblock4 rootfstype=squashfs rootwait";
+		stdout-path = &uart0;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		blue {
+			label = "oem:green:blue";
+			gpios = <&gpio 37 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		red {
+			label = "oem:green:red";
+			gpios = <&gpio 44 GPIO_ACTIVE_LOW>;
+			default-state = "on";
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			gpios = <&gpio 36 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RESTART>;
+		};
+
+		wps {
+			label = "wps";
+			gpios = <&gpio 38 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_WPS_BUTTON>;
+		};
+	};
+
+	eth: ethernet@10100000 {
+		compatible = "ralink,rt5350-eth";
+		reg = <0x10100000 0x10000>;
+
+		interrupt-parent = <&cpuintc>;
+		interrupts = <5>;
+
+		resets = <&sysc 21>, <&sysc 23>;
+		reset-names = "fe", "esw";
+
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		mac0: mac@0 {
+			compatible = "mediatek,eth-mac";
+			reg = <0>;
+
+			nvmem-cells = <&macaddr_bdinfo_de00>;
+			nvmem-cell-names = "mac-address";
+
+			phy-mode = "gmii";
+
+			fixed-link {
+				speed = <1000>;
+				full-duplex;
+			};
+		};
+	};
+
+	esw: esw@10110000 {
+		compatible = "mediatek,mt7628-esw";
+		reg = <0x10110000 0x8000>;
+
+		resets = <&sysc 23>, <&sysc 24>;
+		reset-names = "esw", "ephy";
+
+		ethernet-ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			ethernet-port@0 {
+				reg = <0>;
+				label = "lan0";
+				phy-mode = "internal";
+			};
+
+			ethernet-port@1 {
+				reg = <1>;
+				label = "lan1";
+				phy-mode = "internal";
+			};
+
+			ethernet-port@2 {
+				reg = <2>;
+				label = "lan2";
+				phy-mode = "internal";
+			};
+
+			ethernet-port@3 {
+				reg = <3>;
+				label = "lan3";
+				phy-mode = "internal";
+			};
+
+			ethernet-port@4 {
+				reg = <4>;
+				label = "wan";
+				phy-mode = "internal";
+			};
+
+			ethernet-port@6 {
+				reg = <6>;
+				phy-mode = "internal";
+				ethernet = <&mac0>;
+
+				fixed-link {
+					speed = <1000>;
+					full-duplex;
+				};
+			};
+		};
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&spi {
+	status = "okay";
+
+	flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <25000000>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "u-boot";
+				reg = <0x0 0x30000>;
+				read-only;
+			};
+
+			partition@30000 {
+				label = "u-boot-env";
+				reg = <0x30000 0x10000>;
+			};
+
+			factory: partition@40000 {
+				label = "factory";
+				reg = <0x40000 0x10000>;
+				read-only;
+			};
+
+			partition@50000 {
+				label = "kernel";
+				reg = <0x50000 0x3a0000>;
+			};
+
+			partition@3f0000 {
+				label = "rootfs";
+				reg = <0x3f0000 0x380000>;
+				read-only;
+			};
+
+			partition@770000 {
+				label = "rootfs_data";
+				reg = <0x770000 0x80000>;
+			};
+
+			bdinfo: partition@7f0000 {
+				label = "bdinfo";
+				reg = <0x7f0000 0x10000>;
+				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					macaddr_bdinfo_de00: macaddr@de00 {
+						reg = <0xde00 0x6>;
+					};
+				};
+			};
+		};
+	};
+};
+
+&wmac {
+	status = "okay";
+	mediatek,mtd-eeprom = <&factory 0x0>;
+};
+
+&watchdog {
+	status = "okay";
+};
