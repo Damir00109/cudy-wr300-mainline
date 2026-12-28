@@ -33,6 +33,9 @@
 | Утилиты | `awg` 3.1.20260812, `amneziawg-tools apk` |
 | netifd/LuCI | `proto=amneziawg`, `luci-proto-amneziawg`, русская локализация |
 | Тестовый интерфейс | поднимался `proto=amneziawg`; ubus `getDiagnostics` → `module_loaded: yes` |
+| Боевой туннель | handshake с сервером AmneziaWG проходит; `ping 1.1.1.1` (0% потерь, ~33–43 мс), DNS и HTTP через туннель работают |
+| После перезагрузки | WAN `192.168.10.3/24` поднимается с принудительным 100/full, NTP синхронизирует время через WAN-маршруты, AmneziaWG переподключается автоматически, `ping 1.1.1.1` работает |
+| MIPS relocations | модуль собран LLVM 21.1.8; после `ld.lld -r` исправлены 17 пар `R_MIPS_HI16`/`R_MIPS_LO16` скриптом `scripts/fix-mips-reloc.py` (иначе watchdog-перезагрузка на первом handshake/data-пакете) |
 
 ## LED
 

@@ -67,6 +67,7 @@ openwrt/
   awg/                           amneziawg.ko, apk-пакеты AWG/LuCI и исходники kmod
 scripts/
   build_kernel.sh                сборка ядра из исходников 7.3.10
+  fix-mips-reloc.py              исправление MIPS R_MIPS_HI16/LO16 после ld.lld -r
   flash_rootfs_uart.py           автоматическая прошивка rootfs через U-Boot + UART
 docs/
   flashing.md                    подробная инструкция по прошивке и восстановлению
@@ -136,6 +137,11 @@ mkimage -A mips -O linux -T kernel -C gzip -a 0x80000000 -e 0x80000000 \
 ### AmneziaWG
 
 - Модуль: `openwrt/awg/amneziawg.ko` (собран из `openwrt/awg/amneziawg-kmod/` против ядра 7.3.10, GPL-2.0, `vermagic: 7.3.10 mod_unload MIPS32_R2 32BIT`).
+- **Важно для сборки модуля (MIPS32, REL):** в `ld.lld -r` из LLVM/Clang 21.1.8 есть ошибка переноса carry в паре `R_MIPS_HI16`/`R_MIPS_LO16` для section-relative адресов, пересекающих границу `0x8000`. В модуле AmneziaWG таких пар около 17; без исправления загрузчик модуля получает адреса локальных функций на 64 КиБ меньше, и при первом handshake/data-пакете роутер зависает до watchdog-перезагрузки. После сборки обязательно выполните:
+  ```sh
+  python3 scripts/fix-mips-reloc.py /path/to/amneziawg.ko
+  ```
+  Скрипт находит пары HI16/LO16, у которых вычисленный адрес выходит за пределы секции, и увеличивает HI16 на 1. Модуль `openwrt/awg/amneziawg.ko` в репозитории уже исправлен (размер 129260 Б без strip-debug; установленный на роутере stripped — 128084 Б).
 - Автозагрузка: `/etc/modules.d/amneziawg`.
 - Пакеты: `amneziawg-tools` 3.1.20260812 (`awg`, `amneziawg_watchdog`, `/lib/netifd/proto/amneziawg.sh`), `luci-proto-amneziawg`, `luci-i18n-amneziawg-ru` (OpenWrt 25.12.7, mipsel_24kc).
 - По умолчанию тоннель не настроен; в LuCI: **Network → Interfaces → Add new interface → Protocol «AmneziaWG VPN»**, затем добавить firewall-зону (masquerade + MSS clamping) и forwarding `lan → awg`.
@@ -172,6 +178,7 @@ mkimage -A mips -O linux -T kernel -C gzip -a 0x80000000 -e 0x80000000 \
 - загрузка U-Boot 2026.01 → ядро `7.3.10 #32` → OpenWrt 25.12.7;
 - Wi‑Fi AP `Cudy-31E0`, WPA2-PSK, канал 1, HT20, доступ в LAN/SSH/LuCI (локальные ключи в репозиторий не входят);
 - AmneziaWG: модуль загружен, `awg --version`, тестовый `proto=amneziawg` интерфейс, `ubus`/LuCI `getDiagnostics` → `module_loaded: yes`;
+- AmneziaWG (боевой туннель): WAN роутера подключён к ПК (`192.168.10.2/24`, NAT/policy routing через Wi‑Fi ПК), роутер `192.168.10.3/24`; handshake с сервером проходит, `ping 1.1.1.1`, DNS и HTTP через туннель работают; после перезагрузки туннель поднимается автоматически, время синхронизируется по NTP через WAN-маршруты до NTP-серверов;
 - LED: красный при старте → синий после загрузки;
 - кнопка WPS: физическое нажатие → `WPS-PBC-ACTIVE`;
 - кнопка Reset: удержание ~5–6 с → `reset held 5s: factory reset` → стирание overlay → перезагрузка → автоматическое восстановление дефолтов;
